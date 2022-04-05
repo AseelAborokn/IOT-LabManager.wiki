@@ -13,7 +13,8 @@
 | EN | RSTO |
 
 ### Software Setup
-[SPI.h](https://www.google.com)
+Using libraries: 
+- [NDEF & PN532 & PN532_SPI](https://github.com/elechouse/PN532).
 
 ```
 // for SPI Communication
@@ -64,6 +65,8 @@ void readNFC()
 | D5 | SDA |
 
 ### Software Setup
+Used Libraries:
+- [MFRC522.h](https://github.com/miguelbalboa/rfid)
 
 ```
 /*
