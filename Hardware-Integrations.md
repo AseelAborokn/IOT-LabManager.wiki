@@ -13,7 +13,7 @@
 | EN | RSTO |
 
 ### Software Setup
-[SPI.h](www.google.com)
+[SPI.h](https://www.google.com)
 
 ```
 // for SPI Communication
