@@ -273,8 +273,8 @@ With this code, should turn LED blue until a card is scanned and then will turn 
 | --- | --- |
 | GND | GND |
 | VCC | 5V |
-| SDA | SDA |
-| SCL | SCL |
+| SDA | 21 |
+| SCL | 22 |
 
 ## Software Setup 
 
