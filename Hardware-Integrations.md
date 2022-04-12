@@ -268,7 +268,7 @@ With this code, should turn LED blue until a card is scanned and then will turn 
 
 ***
 # LCD I2C 16x2
-## Hardware Setup
+### Hardware Setup
 | LCD | ESP32 |
 | --- | --- |
 | GND | GND |
@@ -276,7 +276,7 @@ With this code, should turn LED blue until a card is scanned and then will turn 
 | SDA | 21 |
 | SCL | 22 |
 
-## Software Setup 
+### Software Setup 
 
 First, run this code to scan for LCD Screen, should give you the address (probably 0x27);
 ```
