@@ -273,8 +273,10 @@ With this code, should turn LED blue until a card is scanned and then will turn 
 | --- | --- |
 | GND | GND |
 | VCC | 5V |
-| SDA | 21 |
-| SCL | 22 |
+| SDA | D21 |
+| SCL | D22 |
+
+These pins have the same names in TTGO T Display if it is used, there is no need to change pin numbers (code does not declare them).
 
 ### Software Setup 
 
