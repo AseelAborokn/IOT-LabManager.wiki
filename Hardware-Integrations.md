@@ -270,6 +270,7 @@ With this code, should turn LED blue until a card is scanned and then will turn 
 # LCD I2C 16x2
 ## Hardware Setup
 | LCD | ESP32 |
+| --- | --- |
 | GND | GND |
 | VCC | 5V |
 | SDA | SDA |
