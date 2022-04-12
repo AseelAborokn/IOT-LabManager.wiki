@@ -342,7 +342,7 @@ void setup(){
 }
 
 void loop(){
-  // set cursor to first column, first row
+  // set cursor to first column, first row. Treat as an Array 
   lcd.setCursor(0, 0);
   // print message
   lcd.print("Hello, World!");
