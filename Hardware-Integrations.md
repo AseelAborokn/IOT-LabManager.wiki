@@ -423,9 +423,9 @@ LiquidCrystal_I2C lcd(0x27, lcdColumns, lcdRows);
 #define SS_PIN          5
 
 //Light initalize
-#define redPin          25                //D25
-#define greenPin        26                //D26
-#define bluePin         27                //D27
+#define RED_PIN          25                //D25
+#define GREEN_PIN        26                //D26
+#define BLUE_PIN         27                //D27
 
 
 //Button initalize
@@ -445,21 +445,21 @@ void setUpRFID() {
 }
 
 void setUpLight() {
-  analogWrite(redPin, 0);
-  analogWrite(greenPin, 0);
-  analogWrite(bluePin, 255);
+  analogWrite(RED_PIN, 0);
+  analogWrite(GREEN_PIN, 0);
+  analogWrite(BLUE_PIN, 255);
 }
 
 void accessLight() {
-   analogWrite(bluePin, 0);
-   analogWrite(redPin, 0);
-   analogWrite(greenPin, 255);
+   analogWrite(BLUE_PIN, 0);
+   analogWrite(RED_PIN, 0);
+   analogWrite(GREEN_PIN, 255);
 }
 
 void denyLight() {
-   analogWrite(bluePin, 0);
-   analogWrite(redPin, 255);
-   analogWrite(greenPin, 0);
+   analogWrite(BLUE_PIN, 0);
+   analogWrite(RED_PIN, 255);
+   analogWrite(GREEN_PIN, 0);
 }
 
 void setUpLCD() {
@@ -502,7 +502,7 @@ void loop() {
   setUpLight();
   buttonState = digitalRead(buttonPin);
   if (buttonState == LOW) {
-    //TODO: Will change to 'On Demand Configuration
+    //TODO: Will change to 'On Demand Configuration'
     Serial.println("Button Pushed");
     delay(3000);
     return;
