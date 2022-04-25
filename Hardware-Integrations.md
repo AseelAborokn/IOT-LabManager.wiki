@@ -412,6 +412,8 @@ A button should be connecting one leg to GND and the other to a digital pin, in 
 #include <LiquidCrystal_I2C.h>
 #include <SPI.h>
 #include <MFRC522.h>
+#include "StationConfigsManager.h"
+
 
 //LCD initalize
 int lcdColumns = 16;
@@ -428,38 +430,21 @@ LiquidCrystal_I2C lcd(0x27, lcdColumns, lcdRows);
 #define BLUE_PIN         27                //D27
 
 
-//Button initalize
-const int buttonPin = 13;
-int buttonState = 0;
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);         // Create MFRC522 instance
 
 void setUpRFID() {
-  Serial.begin(9600);                     // Initialize serial communications with the PC
   while (!Serial);                        // Do nothing if no serial port is opened (added for Arduinos based on ATMEGA32U4)
   SPI.begin();                            // Init SPI bus
   mfrc522.PCD_Init();                     // Init MFRC522
   delay(4);                               // Optional delay. Some board do need more time after init to be ready, see Readme
   mfrc522.PCD_DumpVersionToSerial();      // Show details of PCD - MFRC522 Card Reader details
-  Serial.println(F("Scan PICC to see UID, SAK, type, and data blocks..."));
 }
 
-void setUpLight() {
+void turnOnBlueLight() {
   analogWrite(RED_PIN, 0);
   analogWrite(GREEN_PIN, 0);
   analogWrite(BLUE_PIN, 255);
-}
-
-void accessLight() {
-   analogWrite(BLUE_PIN, 0);
-   analogWrite(RED_PIN, 0);
-   analogWrite(GREEN_PIN, 255);
-}
-
-void denyLight() {
-   analogWrite(BLUE_PIN, 0);
-   analogWrite(RED_PIN, 255);
-   analogWrite(GREEN_PIN, 0);
 }
 
 void setUpLCD() {
@@ -467,53 +452,47 @@ void setUpLCD() {
   lcd.backlight();
 }
 
-void accessLCD() {
+void grantAccess() {
+  // Printing Access Granted Message on the LCD
   lcd.setCursor(0, 1);
   lcd.print("Access Granted!");
+  // Trun Green Light On
+  analogWrite(BLUE_PIN, 0);
+  analogWrite(RED_PIN, 0);
+  analogWrite(GREEN_PIN, 255);
 }
 
-void denyLCD() {
+void denyAccess() {
+  // Printing Access Denied Message on the LCD
   lcd.setCursor(0,1);
   lcd.print("Access Denied!");
-}
-
-void clearStation() {
-  lcd.clear();
-  setUpLight();
-}
-
-void access() {
-  accessLCD();
-  accessLight();
-}
-
-void deny() {
-  denyLCD();
-  denyLight();
+  // Trun Red Light On
+  analogWrite(BLUE_PIN, 0);
+  analogWrite(RED_PIN, 255);
+  analogWrite(GREEN_PIN, 0);
 }
 void setup() {
+  setupStationConfigs();
+//  delay(3000);
+//  turnOnBlueLight();
   setUpRFID();
-  setUpLight();
   setUpLCD();
-  pinMode(buttonPin, INPUT_PULLUP); //Button set up
+
+  // In case we want to reconfigure -> hold button + click on restart1
+  while(onDemandConfigStation());
 }
 
 void loop() {
-  setUpLight();
-  buttonState = digitalRead(buttonPin);
-  if (buttonState == LOW) {
-    //TODO: Will change to 'On Demand Configuration'
-    Serial.println("Button Pushed");
-    delay(3000);
-    return;
-  }
-  
-  if ( ! mfrc522.PICC_IsNewCardPresent()) {
-    return;
-  }
-  if ( ! mfrc522.PICC_ReadCardSerial()) {
-    return;
-  }
+  // Reset the output lights and screen
+  lcd.clear();
+  turnOnBlueLight();
+
+  // There is no new present
+  if ( ! mfrc522.PICC_IsNewCardPresent()) return;
+  // 
+  if ( ! mfrc522.PICC_ReadCardSerial()) return;
+
+  // There is a valid card present
   // Check if card has access or not.
   //TODO: This is a simple example, when we create Database, will send a request and recieve answer instead of using b1 and a loop.
   byte b1[] = {0x6b, 0x8f, 0xd5, 0xab};
@@ -539,6 +518,8 @@ void loop() {
     }
     j+=3;
   }
+
+  // b2 is the scanned card
   delay(1000);
   bool isEqual = true;
   for(int i = 0; i<4; i++)
@@ -546,13 +527,18 @@ void loop() {
     if(b1[i] != b2[i])
       isEqual = false;
   }
+
+  // Check if we need to grand the access or deny it.
   if(isEqual){
-    access();
+    grantAccess();
+    //Serial.println("ACCESS");
   }
   else {
-    deny();
+    denyAccess();
+    //Serial.println("NO ACCESS");
   }
-  delay(5000);
-  clearStation();
+
+  // Print the result for 5 secs!
+  delay(5000); 
 }
 ```
