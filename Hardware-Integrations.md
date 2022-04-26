@@ -573,13 +573,15 @@ void loop() {
 
 # Sonoff Smart Switch
 
+## Hardware Setup
+
 We will deomnstrate how you can run a specific code on a Sonoff (our module is s26) Smart Switch.
 
-## UART USB 
+### UART USB 
 
 Firstly you will need UART USB which we will connect to the switch, requires 4 jumpers, in our case we only need to make sure that the GND pin on the UART USB is connected to the brown wire in the Sonoff.
 
-## Board 
+### Board 
 
 The Sonoff Smart Switch has a ESP8266 board so you will need to add the board with the following steps:
 
@@ -589,11 +591,11 @@ The Sonoff Smart Switch has a ESP8266 board so you will need to add the board wi
 
 3) Choose the board 'Generic ESP8266 Module' and the correct port (might not be the same port that was used for ESP32).
 
-## GPIO
+### GPIO
 
 Sonoff has two LED lights and a button which have hard coded names, they are: Button - GPIO 0, Blue LED Light - GPIO 12, Red LED Light - GPIO 13.
 
-## Upload Code
+### Upload Code
 
 To upload a code to the Sonoff, it must be in Flash Mode. Only in Flash mode can you upload your code and afterwards, whenever the plug is connected to power, it will run the same code.
 
