@@ -570,3 +570,206 @@ void loop() {
   delay(5000); 
 }
 ```
+
+# Sonoff Smart Switch
+
+We will deomnstrate how you can run a specific code on a Sonoff (our module is s26) Smart Switch.
+
+## UART USB 
+
+Firstly you will need UART USB which we will connect to the switch, requires 4 jumpers, in our case we only need to make sure that the GND pin on the UART USB is connected to the brown wire in the Sonoff.
+
+## Board 
+
+The Sonoff Smart Switch has a ESP8266 board so you will need to add the board with the following steps:
+
+1) Go to File -> Preferences, in 'Additional Boards Manager URLs' add the following http://arduino.esp8266.com/stable/package_esp8266com_index.json and press OK.
+
+2) Go to Tools -> Board -> Boards Manager and download 'esp8266' board by ESP8266 Community.
+
+3) Choose the board 'Generic ESP8266 Module' and the correct port (might not be the same port that was used for ESP32).
+
+## GPIO
+
+Sonoff has two LED lights and a button which have hard coded names, they are: Button - GPIO 0, Blue LED Light - GPIO 12, Red LED Light - GPIO 13.
+
+## Upload Code
+
+To upload a code to the Sonoff, it must be in Flash Mode. Only in Flash mode can you upload your code and afterwards, whenever the plug is connected to power, it will run the same code.
+
+To Enter Flash Mode:
+
+1) Disconnect the switch from your laptop (the power supply).
+
+2) Press the button firmly (it is not a sensitive button).
+
+3) Plug the UART USB to the power.
+
+4) Release the button.
+
+Now that you are in Flash Mode, upload your code, make sure to use the correct port. After uploading, you may need to unplug and replug for your code to start running.
+
+## Software Setup
+
+This code will connect the the smart switch to WiFi and start accepting HTTP requests, in our case the requests are to turn our LEDs on and off simultaneously. We also specified that the HTTP request must send the MAC address of the switch in the URL so that when multiple switches are listening on the same port, only the one we want to contact will accept the request.
+
+After connecting to the WiFi, in the serial monitor you will find a port number, use it to send requests, make sure your device is connected to the same WiFi as your Smart Switch.
+
+```
+#include <ESP8266WiFi.h>
+
+// Replace with your network credentials
+const char* ssid     = "YOUR_SSID";
+const char* password = "YOUR_PASSWORD";
+
+// Set web server port number to 80
+WiFiServer server(80);
+
+// Variable to store the HTTP request
+String header;
+String myMACaddress;
+
+// Auxiliar variables to store the current output state
+String bluePinState = "off";
+String redPinState = "off";
+
+// Assign output variables to GPIO pins
+const int bluePin = 13;
+const int redPin = 12;
+
+// Current time
+unsigned long currentTime = millis();
+// Previous time
+unsigned long previousTime = 0; 
+// Define timeout time in milliseconds (example: 2000ms = 2s)
+const long timeoutTime = 2000;
+
+void setup() {
+  Serial.begin(115200);
+  delay(8000);
+  // Initialize the output variables as outputs
+  pinMode(bluePin, OUTPUT);
+  pinMode(redPin, OUTPUT);
+  // Set outputs to LOW
+  digitalWrite(bluePin, HIGH);
+  digitalWrite(redPin, LOW);
+
+  // Connect to Wi-Fi network with SSID and password
+  Serial.print("Connecting to ");
+  Serial.println(ssid);
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  // Print local IP address and start web server
+  Serial.println("");
+  Serial.println("WiFi connected.");
+  Serial.println("IP address: ");
+  Serial.println(WiFi.localIP());
+  myMACaddress = WiFi.macAddress();
+  server.begin();
+}
+
+void loop(){
+  WiFiClient client = server.available();   // Listen for incoming clients
+
+  if (client) {                             // If a new client connects,
+    Serial.println("New Client.");          // print a message out in the serial port
+    String currentLine = "";                // make a String to hold incoming data from the client
+    currentTime = millis();
+    previousTime = currentTime;
+    while (client.connected() && currentTime - previousTime <= timeoutTime) { // loop while the client's connected
+      currentTime = millis();         
+      if (client.available()) {             // if there's bytes to read from the client,
+        char c = client.read();             // read a byte, then
+        Serial.write(c);                    // print it out the serial monitor
+        header += c;
+        if (c == '\n') {                    // if the byte is a newline character
+          // if the current line is blank, you got two newline characters in a row.
+          // that's the end of the client HTTP request, so send a response:
+          if (currentLine.length() == 0) {
+            // HTTP headers always start with a response code (e.g. HTTP/1.1 200 OK)
+            // and a content-type so the client knows what's coming, then a blank line:
+            client.println("HTTP/1.1 200 OK");
+            client.println("Content-type:text/html");
+            client.println("Connection: close");
+            client.println();
+            
+            // turns the GPIOs on and off
+            if (header.indexOf("GET /blue/on/" + myMACaddress) >= 0) {
+              Serial.println("Blue LED on");
+              bluePinState = "on";
+              digitalWrite(bluePin, LOW);
+            } else if (header.indexOf("GET /blue/off/" + myMACaddress) >= 0) {
+              Serial.println("Blue LED off");
+              bluePinState = "off";
+              digitalWrite(bluePin, HIGH);
+            } else if (header.indexOf("GET /red/on/" + myMACaddress) >= 0) {
+              Serial.println("Red LED on");
+              redPinState = "on";
+              digitalWrite(redPin, HIGH);
+            } else if (header.indexOf("GET /red/off/" + myMACaddress) >= 0) {
+              Serial.println("Red LED off");
+              redPinState = "off";
+              digitalWrite(redPin, LOW);
+            }
+            
+            // Display the HTML web page
+            client.println("<!DOCTYPE html><html>");
+            client.println("<head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
+            client.println("<link rel=\"icon\" href=\"data:,\">");
+            // CSS to style the on/off buttons 
+            // Feel free to change the background-color and font-size attributes to fit your preferences
+            client.println("<style>html { font-family: Helvetica; display: inline-block; margin: 0px auto; text-align: center;}");
+            client.println(".button { background-color: #195B6A; border: none; color: white; padding: 16px 40px;");
+            client.println("text-decoration: none; font-size: 30px; margin: 2px; cursor: pointer;}");
+            client.println(".button2 {background-color: #77878A;}</style></head>");
+            
+            // Web Page Heading
+            client.println("<body><h1>ESP8266 Web Server</h1>");
+            
+            // Display current state, and ON/OFF buttons for Blue LED  
+            client.println("<p>Blue LED - State " + bluePinState + "</p>");
+            // If the bluePinState is off, it displays the ON button       
+            if (bluePinState=="off") {
+              client.println("<p><a href=\"/blue/on/" + myMACaddress + "\"><button class=\"button\">ON</button></a></p>");
+            } else {
+              client.println("<p><a href=\"/blue/off/" + myMACaddress + "\"><button class=\"button button2\">OFF</button></a></p>");
+            } 
+               
+            // Display current state, and ON/OFF buttons for Red LED  
+            client.println("<p>Red LED - State " + redPinState + "</p>");
+            // If the redPinState is off, it displays the ON button       
+            if (redPinState=="off") {
+              client.println("<p><a href=\"/red/on/" + myMACaddress + "\"><button class=\"button\">ON</button></a></p>");
+            } else {
+              client.println("<p><a href=\"/red/off/" + myMACaddress + "\"><button class=\"button button2\">OFF</button></a></p>");
+            }
+            client.println("</body></html>");
+            
+            // The HTTP response ends with another blank line
+            client.println();
+            // Break out of the while loop
+            break;
+          } else { // if you got a newline, then clear currentLine
+            currentLine = "";
+          }
+        } else if (c != '\r') {  // if you got anything else but a carriage return character,
+          currentLine += c;      // add it to the end of the currentLine
+        }
+      }
+    }
+    // Clear the header variable
+    header = "";
+    // Close the connection
+    client.stop();
+    Serial.println("Client disconnected.");
+    Serial.println("");
+  }
+}
+```
+
+You can use the port printed on the Serial Monitor to navigate to the HTML page with the buttons that turn the LEDs on and off, or you can use Postman to send the request.
+
+Now you can send HTTP request to your Sonoff Smart Switch.
