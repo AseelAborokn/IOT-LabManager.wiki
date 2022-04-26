@@ -362,13 +362,16 @@ void loop(){
 
 # Station Setup 
 
-This is the hardware and software setup of the local station with a RFID RC522 card scanner, LED lights, LCD screen and a button.
+This is the hardware and software setup of the local station with a RFID RC522 card scanner, LED lights, LCD screen and two buttons.
 
 This is the base for every Station in our lab.
 
-LED Light is blue by default, scanning a card with the RFID should print to our LCD screen the UID to our card and if access is granted or denied as well as turn LED light green or red accordingly. Pressing the button will print to the Serial monitor "Button Pushed".
+LED Light is blue by default, scanning a card with the RFID should print to our LCD screen the UID to our card and if access is granted or denied as well as turn LED light green or red accordingly.
 
 This example checks for a specifc card UID and only gives access to it, any other card will be denied.
+
+We have two buttons as well: On Demand Configuration button, defined to GPIO 13 in our library StationConfigsManager, and A Scan Only option button, which you can press to scan your card and find your UID without requesting access to the station.
+
 
 ## Hardware Setup
 
@@ -429,6 +432,9 @@ LiquidCrystal_I2C lcd(0x27, lcdColumns, lcdRows);
 #define GREEN_PIN        26                //D26
 #define BLUE_PIN         27                //D27
 
+//Scan Card ID Button initalize
+#define SCAN_PIN      12                //D12
+
 
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);         // Create MFRC522 instance
@@ -471,12 +477,36 @@ void denyAccess() {
   analogWrite(RED_PIN, 255);
   analogWrite(GREEN_PIN, 0);
 }
+
+//prints the UID to the LCD 
+void printUIDToLCD(byte* b2, int size, int row)
+{
+  int j = 0;
+  byte f = byte(15);
+  byte zero = 0;
+  for(int i = 0; i<4; i++)
+  {
+    if(b2[i] <= f && b2[i] >= zero)
+    {
+      lcd.setCursor(j,row);
+      lcd.print(0);
+      lcd.setCursor(j+1,row);
+      lcd.print(b2[i], HEX);
+    }
+    else
+    {
+      lcd.setCursor(j,row);
+      lcd.print(b2[i], HEX);  
+    }
+    j+=3;
+  }
+}
+
 void setup() {
   setupStationConfigs();
-//  delay(3000);
-//  turnOnBlueLight();
   setUpRFID();
   setUpLCD();
+  pinMode(SCAN_PIN, INPUT_PULLUP);
 
   // In case we want to reconfigure -> hold button + click on restart1
   while(onDemandConfigStation());
@@ -486,56 +516,54 @@ void loop() {
   // Reset the output lights and screen
   lcd.clear();
   turnOnBlueLight();
-
-  // There is no new present
-  if ( ! mfrc522.PICC_IsNewCardPresent()) return;
-  // 
-  if ( ! mfrc522.PICC_ReadCardSerial()) return;
-
-  // There is a valid card present
-  // Check if card has access or not.
-  //TODO: This is a simple example, when we create Database, will send a request and recieve answer instead of using b1 and a loop.
-  byte b1[] = {0x6b, 0x8f, 0xd5, 0xab};
-  byte* b2;
-  b2 = mfrc522.uid.uidByte;
-  int size = mfrc522.uid.size;
-  int j = 0;
-  byte f = byte(15);
-  byte zero = 0;
-  for(int i = 0; i<4; i++)
-  {
-    if(b2[i] <= f && b2[i] >= zero)
-    {
-      lcd.setCursor(j,0);
-      lcd.print(0);
-      lcd.setCursor(j+1,0);
-      lcd.print(b2[i], HEX);
-    }
-    else
-    {
-      lcd.setCursor(j,0);
-      lcd.print(b2[i], HEX);  
-    }
-    j+=3;
-  }
-
-  // b2 is the scanned card
-  delay(1000);
-  bool isEqual = true;
-  for(int i = 0; i<4; i++)
-  {
-    if(b1[i] != b2[i])
-      isEqual = false;
-  }
-
-  // Check if we need to grand the access or deny it.
-  if(isEqual){
-    grantAccess();
-    //Serial.println("ACCESS");
+  int button_state = digitalRead(SCAN_PIN);
+  if(button_state == LOW) {
+    lcd.setCursor(0, 0);
+    lcd.print("READY TO SCAN");
+    delay(2000);
+    // There is no new present
+    if ( ! mfrc522.PICC_IsNewCardPresent()) return;
+    //
+    if ( ! mfrc522.PICC_ReadCardSerial()) return;
+    
+    byte* b2;
+    b2 = mfrc522.uid.uidByte;
+    int size = mfrc522.uid.size;
+    printUIDToLCD(b2, size, 1);
   }
   else {
-    denyAccess();
-    //Serial.println("NO ACCESS");
+    // There is no new present
+    if ( ! mfrc522.PICC_IsNewCardPresent()) return;
+    // 
+    if ( ! mfrc522.PICC_ReadCardSerial()) return;
+  
+    // There is a valid card present
+    // Check if card has access or not.
+    //TODO: This is a simple example, when we create Database, will send a request and recieve answer instead of using b1 and a loop.
+    byte b1[] = {0x6b, 0x8f, 0xd5, 0xab};
+    byte* b2;
+    b2 = mfrc522.uid.uidByte;
+    int size = mfrc522.uid.size;
+    printUIDToLCD(b2, size, 0);
+    
+    // b2 is the scanned card
+    delay(1000);
+    bool isEqual = true;
+    for(int i = 0; i<4; i++)
+    {
+      if(b1[i] != b2[i])
+        isEqual = false;
+    }
+  
+    // Check if we need to grand the access or deny it.
+    if(isEqual){
+      grantAccess();
+      //Serial.println("ACCESS");
+    }
+    else {
+      denyAccess();
+      //Serial.println("NO ACCESS");
+    }
   }
 
   // Print the result for 5 secs!
