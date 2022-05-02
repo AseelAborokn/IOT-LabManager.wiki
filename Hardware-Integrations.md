@@ -407,7 +407,7 @@ We have two buttons as well: On Demand Configuration button, defined to GPIO 13 
 
 ### Button
 
-A button should be connecting one leg to GND and the other to a digital pin, in our case D13
+A button should be connecting one leg to GND and the other to a digital pin, in our case D32 -Be carefule which pin you set it to, some pins disturb WiFi radio-.
 
 ## Software Setup
 
@@ -507,15 +507,15 @@ void setup() {
   setUpRFID();
   setUpLCD();
   pinMode(SCAN_PIN, INPUT_PULLUP);
-
-  // In case we want to reconfigure -> hold button + click on restart1
-  while(onDemandConfigStation());
 }
 
 void loop() {
   // Reset the output lights and screen
   lcd.clear();
   turnOnBlueLight();
+  // In case we want to reconfigure -> hold button
+  onDemandConfigStation();
+  
   int button_state = digitalRead(SCAN_PIN);
   if(button_state == LOW) {
     lcd.setCursor(0, 0);
