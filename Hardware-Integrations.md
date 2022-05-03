@@ -407,7 +407,7 @@ We have two buttons as well: On Demand Configuration button, defined to GPIO 13 
 
 ### Button
 
-A button should be connecting one leg to GND and the other to a digital pin, in our case D32 -Be carefule which pin you set it to, some pins disturb WiFi radio-.
+A button should be connecting one leg to GND and the other to a digital pin, in our case D32 -Be carefule which pin you set it to, some pins disturb WiFi radio- defined as TRIGGER_PIN in the h file.
 
 ## Software Setup
 
