@@ -411,7 +411,7 @@ We have three buttons as well: On Demand Configuration button, defined to GPIO 3
 | ESP | Beeper |
 | --- | --- |
 | GND | GND |
-| D34 | I/O |
+| D33 | I/O |
 | VCC | 3V3 |
 
 ### Button
