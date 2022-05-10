@@ -368,9 +368,11 @@ This is the base for every Station in our lab.
 
 LED Light is blue by default, scanning a card with the RFID should print to our LCD screen the UID to our card and if access is granted or denied as well as turn LED light green or red accordingly.
 
+We have a MH-FMD beeper that beeps when your time is almost up, be careful the beeper is quiet when written as HIGH and beeps when written as LOW.
+
 This example checks for a specifc card UID and only gives access to it, any other card will be denied.
 
-We have two buttons as well: On Demand Configuration button, defined to GPIO 13 in our library StationConfigsManager, and A Scan Only option button, which you can press to scan your card and find your UID without requesting access to the station.
+We have three buttons as well: On Demand Configuration button, defined to GPIO 32 in our library StationConfigsManager, and A Scan Only option button, which you can press to scan your card and find your UID without requesting access to the station, defined to GPIO 12, and lastly an Emergency Shutdown button that sends a HTTP request to the smart socket to turn off, defined as GPIO 34.
 
 
 ## Hardware Setup
@@ -398,12 +400,19 @@ We have two buttons as well: On Demand Configuration button, defined to GPIO 13 
 
 ### LCD Screen
 
-| LCD | ESP32 |
+| LCD | ESP |
 | --- | --- |
 | GND | GND |
 | VCC | 5V |
 | SDA | D21 |
 | SCL | D22 |
+
+### Beeper 
+| ESP | Beeper |
+| --- | --- |
+| GND | GND |
+| D34 | I/O |
+| VCC | 3V3 |
 
 ### Button
 
@@ -435,7 +444,11 @@ LiquidCrystal_I2C lcd(0x27, lcdColumns, lcdRows);
 //Scan Card ID Button initalize
 #define SCAN_PIN      12                //D12
 
+//Beeper GPIO initalize
+#define BEEPER_PIN    33                //D33
 
+//Emergency Shutdown Button initialize
+#define SHUTDOWN_PIN   34              //D34
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);         // Create MFRC522 instance
 
@@ -507,15 +520,32 @@ void setup() {
   setUpRFID();
   setUpLCD();
   pinMode(SCAN_PIN, INPUT_PULLUP);
+  pinMode(SHUTDOWN_PIN, INPUT_PULLUP);
+  pinMode(BEEPER_PIN, OUTPUT);
+  digitalWrite(BEEPER_PIN, HIGH);
 }
 
 void loop() {
+  // In case we want to reconfigure -> hold button
+  onDemandConfigStation();
+
   // Reset the output lights and screen
   lcd.clear();
   turnOnBlueLight();
-  // In case we want to reconfigure -> hold button
-  onDemandConfigStation();
-  
+
+  //Beeper if time is almost done - TODO: figure out how to check time is almost out
+  /*if(finish.time - time.now <= 1 minute)
+   * beep for x seconds
+   * digitalWrite(BEEPER_PIN, LOW);
+   * delay(x);
+   * digitalWrite(BEEPER_PIN, HIGH);
+   */
+  //Emergency shutdown button
+  if(digitalRead(SHUTDOWN_PIN) == LOW) {
+    //Send a request to turn off Sonoff Smart Socket elec. GET HTTP request of relay OFF
+    
+  }
+  //Scan card without sending a request 
   int button_state = digitalRead(SCAN_PIN);
   if(button_state == LOW) {
     lcd.setCursor(0, 0);
