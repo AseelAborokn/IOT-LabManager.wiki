@@ -448,7 +448,7 @@ LiquidCrystal_I2C lcd(0x27, lcdColumns, lcdRows);
 #define BEEPER_PIN    33                //D33
 
 //Emergency Shutdown Button initialize
-#define SHUTDOWN_PIN   34              //D34
+#define SHUTDOWN_PIN   13              //D13
 
 MFRC522 mfrc522(SS_PIN, RST_PIN);         // Create MFRC522 instance
 
