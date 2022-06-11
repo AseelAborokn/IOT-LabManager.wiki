@@ -1,5 +1,3 @@
 Welcome to the IoT-LabManager wiki!
 
-The wiki pages will help us manage our knowledge platform, in other words in wiki pages you may find useful information about:
-1. Software Design principles like OOP/Web-App/RESTful-API ...
-2. Documentations for different things like methods-docs/project-docs ...
+The wiki pages will help us manage our Hardware & Software knowledge platform for each device used in creating the LabManager electric station & sonoff. 
